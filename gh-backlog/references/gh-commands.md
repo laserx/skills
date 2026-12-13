@@ -89,7 +89,10 @@ Artifacts are **Markdown documents, HTML documents, and links** attached directl
 - `--type` sets only a **label**: `plan` currently behaves the same as `generic`.
 - Type never changes on `edit`; `edit` replaces content or renames.
 - `--json bodyHtml` returns GitHub-rendered HTML; `versions` holds edit history; each artifact has a durable URL `/issues/<n>/artifacts/<m>`.
-- **Name rules** (verified): letters (CJK counts as letters), digits, spaces, periods, hyphens, underscores; must start and end with a letter or digit. `（）`, `@`, `#` are rejected or stripped (e.g., `plan (1).md` is stored as `plan 1.md`).
+- **Name rules** (verified):
+  - Allowed characters: letters (CJK counts as letters), digits, spaces, periods, hyphens, underscores.
+  - **Start & end rule**: must start and end with a letter or digit (e.g., ending with `）` fails validation).
+  - Special handling: ASCII parentheses `()` are stripped (`plan (1).md` → `plan 1.md`); `#` is the `file#Name` path/name separator, not an illegal character.
 
 ```bash
 # Attach an Implementation Plan artifact
@@ -104,11 +107,14 @@ gh issue artifact create 11 'rca.md#Root Cause Analysis' mockup.html
 # Attach a Markdown artifact with inline media
 gh issue artifact create 11 --type generic --name "UI Audit" --body-file /tmp/audit.md --attach './before.png#Before'
 
-# List, view, edit (preserves versions history), or download existing artifacts
+# List, view, open in browser, edit (preserves versions history), download, or delete
+# IMPORTANT: view / edit / download / delete accept ONLY <artifact-number> or <artifact-url> (NOT the artifact name)
 gh issue artifact list 11
-gh issue artifact view 11 <artifact-id-or-name>
-gh issue artifact edit 11 <artifact-id-or-name> --body-file /tmp/plan-v2.md
-gh issue artifact download 11 <artifact-id-or-name> --output /tmp/rt.md
+gh issue artifact view 11 <artifact-number | artifact-url>
+gh issue artifact view 11 <artifact-number> --web
+gh issue artifact edit 11 <artifact-number | artifact-url> --body-file /tmp/plan-v2.md
+gh issue artifact download 11 <artifact-number | artifact-url> --output /tmp/rt.md
+gh issue artifact delete 11 <artifact-number | artifact-url>
 
 # Optional integrity check when mirroring a repo file
 shasum -a 256 /tmp/rt.md docs/decisions/ADR-001-x.md
@@ -124,13 +130,19 @@ test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | awk '{p
 ## GitHub Projects (v2)
 
 ```bash
+# Never assume project_number is 1 — discover the actual number first (e.g. #2)
+gh project list --owner <owner> --format json
+
 # Create a Project (during init if none exists)
 gh project create --owner <owner> --title "<Repo Name> Backlog"
 
-# Add an Issue to a Project board
+# Inspect fields (including Status fieldId and existing singleSelectOptions)
+gh project field-list <project_number> --owner <owner> --format json
+
+# Add an Issue to a Project board (use `|| true` in case auto-add workflow already added it)
 gh project item-add <project_number> \
   --owner <owner> \
-  --url https://github.com/<owner>/<repo>/issues/11
+  --url https://github.com/<owner>/<repo>/issues/11 || true
 
 # Move Issue Status on the board (by readable field & option name)
 gh project item-edit <project_number> \
@@ -161,6 +173,10 @@ gh pr create \
   `gh issue create ... | grep -oE '[0-9]+$'`
 - `gh issue list --json blockedBy` returns `{nodes: [...], totalCount: N}`, **not** a bare array:
   `--jq '.[] | .blockedBy.nodes | map(.number)'`
+- `gh issue artifact view|edit|download|delete` accept **only** numeric artifact IDs or artifact URLs, never artifact names.
 - `gh project create`'s `-t/--template` is **Go output templating**, not a project template.
-- Modifying Project `Status` options requires GraphQL `updateProjectV2Field(input: {fieldId, singleSelectOptions: [...]})` — options without an `id` are created, and **omitted options are deleted**.
+- Modifying Project `Status` options requires GraphQL `updateProjectV2Field(input: {fieldId, singleSelectOptions: [...]})`:
+  - Fetch `fieldId` and existing option IDs first via `gh project field-list <n> --owner <o> --format json`.
+  - Every `ProjectV2SingleSelectFieldOptionInput` requires **all three non-null fields**: `name`, `color` (`GRAY`, `BLUE`, `GREEN`, `YELLOW`, `ORANGE`, `RED`, `PINK`, `PURPLE`), and `description` (may be `""`).
+  - Passing an existing `id` renames/updates in place; omitting `id` deletes & recreates the option (clearing existing item values); omitting an existing option deletes it.
 - `gh project item-edit <n> --owner <o> --url <issue-url> --field Status --value Ready` works directly with `--url`; no GraphQL node ID is needed.

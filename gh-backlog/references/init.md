@@ -28,7 +28,7 @@ Use when initializing a repository for `gh-backlog` or updating its managed `AGE
    ```bash
    gh project create --owner <owner> --title "<Repo Name> Backlog"
    ```
-3. Confirm the Project's `Status` options (recommended minimal set: `Backlog`, `Ready`, `In Progress`, `In Review`, `Done`).
+3. Inspect and confirm the Project's `Status` options via `gh project field-list <project_number> --owner <owner> --format json` (recommended minimal set: `Backlog`, `Ready`, `In Progress`, `In Review`, `Done`). If `Status` options need to be added or renamed, follow the `updateProjectV2Field` GraphQL mutation notes in `references/gh-commands.md` (all three fields `name`/`color`/`description` are required, and existing `id`s must be preserved to avoid wiping item values).
 4. Remind the user of two one-time UI settings in GitHub Projects (cannot be set via `gh` CLI):
    - Enable **Built-in Workflows**: `Pull request linked / opened → In Review` and `Item closed / PR merged → Done`.
    - Create a saved view with **Group by: Milestone** to track phase progress.
