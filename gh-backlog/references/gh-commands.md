@@ -174,6 +174,9 @@ gh pr create \
 - `gh issue list --json blockedBy` returns `{nodes: [...], totalCount: N}`, **not** a bare array:
   `--jq '.[] | .blockedBy.nodes | map(.number)'`
 - `gh issue artifact view|edit|download|delete` accept **only** numeric artifact IDs or artifact URLs, never artifact names; `delete` additionally requires `--yes` in non-interactive shells.
+- `gh issue artifact list` and `create` have different tab-separated output layouts (no headers):
+  - `list`: `<number>\t<name>\t<type>\t<created>` → number is `$1` (`awk -F'\t' '{print $1}'`)
+  - `create`: `created\t<number>\t<name>\t<path>` → number is `$2` (`gh issue artifact create ... | awk -F'\t' '{print $2}'`)
 - `gh project create`'s `-t/--template` is **Go output templating**, not a project template.
 - Modifying Project `Status` options requires GraphQL `updateProjectV2Field(input: {fieldId, singleSelectOptions: [...]})`:
   - Fetch `fieldId` and existing option IDs first via `gh project field-list <n> --owner <o> --format json`.
