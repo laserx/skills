@@ -24,11 +24,16 @@ Read `references/templates.md` and `references/gh-commands.md` for exact templat
    - Before calling `gh issue create`, present a compact preview table to the user:
      | Order | Title | Parent | Blocked By | Size | Core AC Summary |
    - **WAIT** for user approval or adjustments.
-4. **Batch Create & Wire Board**:
-   - Create foundational/parent Issues first so their Issue numbers exist for `--parent` and `--blocked-by`.
+4. **Batch Create, Publish Review Snapshot & Wire Board**:
+   - Create foundational/parent Issues first so their Issue numbers exist for `--parent` and `--blocked-by` (capture each number from the printed URL via `grep -oE '[0-9]+$'`).
+   - **Publish Single ADR Review Snapshot**:
+     - Choose the Milestone's **hub Issue** (the top-level Parent/Tracking Issue, or the first created Issue if flat).
+     - Attach **one** self-contained snapshot of the accepted ADR to the hub Issue using `references/templates.md` §7 (`gh issue artifact create <hub> --type generic --name "ADR-NNN Review Snapshot" --body-file /tmp/adr-snapshot.md`).
+     - Do **not** fan duplicate snapshot copies out to every sibling Issue. Instead, wire the hub Artifact URL (`/issues/<hub>/artifacts/<m>`) into the **Milestone description** (via `gh api -X PATCH`) and into every sibling Issue's `## Refs`.
+     - Include a `blob/main/<path>` live link only if the ADR is already verified on `origin/main`; otherwise use the local relative path + Artifact URL only.
    - Pass each Issue body via `--body-file /tmp/issue-<n>.md`.
    - Bind `--milestone "<title>"` and labels (`size:S|M|L`, `priority:P0|P1|P2`).
    - Add each Issue to the GitHub Project via `gh project item-add`:
      - No open blockers → set `Status` to `Ready`
      - Has open blockers → keep `Status` in `Backlog`
-   - Report created Issue numbers, titles, and links back to the user.
+   - Report created Issue numbers, titles, hub Artifact URL, and links back to the user.

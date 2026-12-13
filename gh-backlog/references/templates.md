@@ -100,11 +100,14 @@ Specs: `docs/specs/<domain>.md`
 - [ ] Relevant tests / checks pass
 
 ## Refs
-- ADR: `docs/decisions/ADR-NNN-<slug>.md`
-- Spec: `docs/specs/<domain>.md`
+- Local path (for agents): `docs/decisions/ADR-NNN-<slug>.md`
+- Review snapshot: [ADR-NNN Review Snapshot](https://github.com/<owner>/<repo>/issues/<hub_issue>/artifacts/<artifact_id>)
+- Live version (include only after pushed to `main`): [`docs/decisions/ADR-NNN-<slug>.md`](https://github.com/<owner>/<repo>/blob/main/docs/decisions/ADR-NNN-<slug>.md)
 ```
 
 ## 6. Implementation Plan Artifact (Attached via `gh issue artifact create --type plan`)
+
+> Pure task-scoped plan (does not need a repo file path or `sha256` provenance header).
 
 ```markdown
 ### Implementation Plan
@@ -124,7 +127,24 @@ Specs: `docs/specs/<domain>.md`
 - None (or list specific questions for human review before coding)
 ```
 
-## 7. Pull Request Body
+## 7. Document Snapshot Artifact (ADR / Spec Review Snapshot)
+
+Attach via `gh issue artifact create <hub_issue> --type generic --name "ADR-NNN Review Snapshot" --body-file /tmp/adr-snapshot.md`.
+
+```markdown
+> **Review snapshot** · <YYYY-MM-DD> · `<path/in/repo.md>`
+> content sha256: `<first 16 hex chars>` · provenance commit: `<short-sha or uncommitted>` (informational; snapshot survives history rewrites)
+> current version: [<path/in/repo.md>](https://github.com/<owner>/<repo>/blob/main/<path/in/repo.md>) *(omit line if not yet pushed to `main`)*
+
+<Full self-contained Markdown content of the document>
+```
+
+Rules:
+- The snapshot must be **self-contained** — a human reviewer needs no external link to read it.
+- Keep **one** snapshot per document on the Milestone's hub Issue; link sibling Issues to that Artifact URL rather than duplicating copies.
+- Record the commit only as plain text — never as the document's identity and never as the sole link.
+
+## 8. Pull Request Body
 
 ```markdown
 Closes #<issue_number>
@@ -139,3 +159,14 @@ Closes #<issue_number>
 ## Verification
 - `<command run>` — passed
 ```
+
+## 9. Durable References (Issue `Refs` & Milestone Descriptions)
+
+| Need | Anchor |
+| --- | --- |
+| "What does the doc say right now?" | `blob/main/<path>` link (only after verified on remote) |
+| "What did I review on `<date>`?" | The self-contained Artifact snapshot (`/issues/<hub>/artifacts/<m>`) |
+| "Where does the local agent read it?" | Relative repo path (`docs/decisions/ADR-NNN-<slug>.md`) |
+| "Which commit produced this?" | Plain text commit + content `sha256` |
+
+Never label a `blob/main` branch link as a snapshot. Never use a commit SHA as a document identity — resets, rebases, and force-pushes make it unreachable.

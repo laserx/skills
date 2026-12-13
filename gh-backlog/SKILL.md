@@ -22,6 +22,7 @@ Manage software work across **Init → Draft → ADR → Milestone → Breakdown
    - `docs/specs/` — Living technical specifications & contracts shared by humans and agents.
    - Never create or modify `docs/guides/` under this workflow (human-facing guides are out of scope).
 7. **Sandbox-Safe CLI Usage**: Always pass multi-line bodies (Issues, Artifacts, Comments, Milestones, PRs) via `--body-file` (writing to `/tmp/*.md` first) rather than inline `\n` escapes or complex nested shell quotes. Use `--attach` for uploading images or videos.
+8. **Durable Document References**: A document's identity is its number and content, never a commit SHA. Use a self-contained Artifact snapshot for human review, local relative paths for agent file reads, and `blob/main/<path>` only for live navigation once verified on the remote (see `references/gh-commands.md`). Never label a branch link a snapshot or link an unpushed SHA.
 
 ## Phase Routing Table
 

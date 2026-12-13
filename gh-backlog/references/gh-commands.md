@@ -78,11 +78,25 @@ gh issue comment 11 --body-file /tmp/note.md --attach './evidence.png#Test outpu
 
 ## Issue Artifacts (`gh issue artifact`)
 
-Attach task-scoped plans (`--type plan`), research/RCA (`generic`), interactive HTML diagrams/mockups (`embedded_html`), or external links directly to an Issue.
+Artifacts are **Markdown documents, HTML documents, and links** attached directly to an Issue.
+
+| Source | Becomes | Type |
+| --- | --- | --- |
+| `.md` / any text file | Markdown document, rendered by GitHub | `generic` |
+| `.html` / `.htm` | HTML document (may be interactive) | `embedded_html` |
+| URL or `.url` | link | link |
+
+- `--type` sets only a **label**: `plan` currently behaves the same as `generic`.
+- Type never changes on `edit`; `edit` replaces content or renames.
+- `--json bodyHtml` returns GitHub-rendered HTML; `versions` holds edit history; each artifact has a durable URL `/issues/<n>/artifacts/<m>`.
+- **Name rules** (verified): letters (CJK counts as letters), digits, spaces, periods, hyphens, underscores; must start and end with a letter or digit. `（）`, `@`, `#` are rejected or stripped (e.g., `plan (1).md` is stored as `plan 1.md`).
 
 ```bash
 # Attach an Implementation Plan artifact
 gh issue artifact create 11 --type plan --name "Implementation Plan" --body-file /tmp/plan.md
+
+# Attach a self-contained ADR/Spec review snapshot (one per document, on the hub Issue)
+gh issue artifact create 10 --type generic --name "ADR-001 Review Snapshot" --body-file /tmp/adr-snapshot.md
 
 # Attach research Markdown and an interactive HTML mockup
 gh issue artifact create 11 'rca.md#Root Cause Analysis' mockup.html
@@ -90,11 +104,21 @@ gh issue artifact create 11 'rca.md#Root Cause Analysis' mockup.html
 # Attach a Markdown artifact with inline media
 gh issue artifact create 11 --type generic --name "UI Audit" --body-file /tmp/audit.md --attach './before.png#Before'
 
-# List, view, edit, or download existing artifacts on an Issue
+# List, view, edit (preserves versions history), or download existing artifacts
 gh issue artifact list 11
 gh issue artifact view 11 <artifact-id-or-name>
 gh issue artifact edit 11 <artifact-id-or-name> --body-file /tmp/plan-v2.md
-gh issue artifact download 11 <artifact-id-or-name>
+gh issue artifact download 11 <artifact-id-or-name> --output /tmp/rt.md
+
+# Optional integrity check when mirroring a repo file
+shasum -a 256 /tmp/rt.md docs/decisions/ADR-001-x.md
+```
+
+## Remote Push Verification (Before Citing `blob/main` or Commit SHAs)
+
+```bash
+# Verify HEAD is actually pushed to origin before referencing a commit SHA or live blob/main link
+test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | awk '{print $1}')"
 ```
 
 ## GitHub Projects (v2)
@@ -130,3 +154,13 @@ gh pr create \
   --body-file /tmp/pr-body.md \
   --attach './after.png#Updated UI'
 ```
+
+## Known CLI Gotchas (verified on gh v2.106.1)
+
+- `gh issue create` has **no** `--json` flag — capture the new Issue number from the printed URL:
+  `gh issue create ... | grep -oE '[0-9]+$'`
+- `gh issue list --json blockedBy` returns `{nodes: [...], totalCount: N}`, **not** a bare array:
+  `--jq '.[] | .blockedBy.nodes | map(.number)'`
+- `gh project create`'s `-t/--template` is **Go output templating**, not a project template.
+- Modifying Project `Status` options requires GraphQL `updateProjectV2Field(input: {fieldId, singleSelectOptions: [...]})` — options without an `id` are created, and **omitted options are deleted**.
+- `gh project item-edit <n> --owner <o> --url <issue-url> --field Status --value Ready` works directly with `--url`; no GraphQL node ID is needed.
