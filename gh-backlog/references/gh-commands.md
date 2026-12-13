@@ -114,7 +114,7 @@ gh issue artifact view 11 <artifact-number | artifact-url>
 gh issue artifact view 11 <artifact-number> --web
 gh issue artifact edit 11 <artifact-number | artifact-url> --body-file /tmp/plan-v2.md
 gh issue artifact download 11 <artifact-number | artifact-url> --output /tmp/rt.md
-gh issue artifact delete 11 <artifact-number | artifact-url>
+gh issue artifact delete 11 <artifact-number | artifact-url> --yes
 
 # Optional integrity check when mirroring a repo file
 shasum -a 256 /tmp/rt.md docs/decisions/ADR-001-x.md
@@ -123,8 +123,8 @@ shasum -a 256 /tmp/rt.md docs/decisions/ADR-001-x.md
 ## Remote Push Verification (Before Citing `blob/main` or Commit SHAs)
 
 ```bash
-# Verify HEAD is actually pushed to origin before referencing a commit SHA or live blob/main link
-test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+# Verify HEAD is actually pushed to origin's default branch (works for main, master, etc.)
+test "$(git rev-parse HEAD)" = "$(git ls-remote origin HEAD | awk '{print $1}')"
 ```
 
 ## GitHub Projects (v2)
@@ -173,7 +173,7 @@ gh pr create \
   `gh issue create ... | grep -oE '[0-9]+$'`
 - `gh issue list --json blockedBy` returns `{nodes: [...], totalCount: N}`, **not** a bare array:
   `--jq '.[] | .blockedBy.nodes | map(.number)'`
-- `gh issue artifact view|edit|download|delete` accept **only** numeric artifact IDs or artifact URLs, never artifact names.
+- `gh issue artifact view|edit|download|delete` accept **only** numeric artifact IDs or artifact URLs, never artifact names; `delete` additionally requires `--yes` in non-interactive shells.
 - `gh project create`'s `-t/--template` is **Go output templating**, not a project template.
 - Modifying Project `Status` options requires GraphQL `updateProjectV2Field(input: {fieldId, singleSelectOptions: [...]})`:
   - Fetch `fieldId` and existing option IDs first via `gh project field-list <n> --owner <o> --format json`.
