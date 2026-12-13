@@ -7,8 +7,7 @@ Reusable skills for lightweight agentic coding workflows.
 | Skill | Path | Description |
 | --- | --- | --- |
 | `gh-backlog` | [`gh-backlog/`](./gh-backlog/SKILL.md) | GitHub Projects + Issues + Milestones + `docs/` project management workflow aligned with `backlog.md` (`Draft → ADR → Milestone → Task → Plan → PR → Close`). |
-| `om-overview` | [`om-overview/`](./om-overview/SKILL.md) | Scan the OpenMarket `Overview` watchlist across RSI, ATR, CVD, OI delta, and funding into dated session Markdown/HTML reports. |
-| `om-edge` | [`om-edge/`](./om-edge/SKILL.md) | Select the top 3 trading-edge symbols from the session overview and run deep multi-timeframe technical analysis into dated Markdown/HTML reports. |
+| `om` | [`om/`](./om/SKILL.md) | OpenMarket market-overview (`om_overview`) and top-3 trading-edge (`om_edge`) workflow with `AGENTS.md` nudge init and dated Markdown/HTML session reports. |
 
 ## Quickstart: `gh-backlog`
 
