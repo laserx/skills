@@ -22,6 +22,8 @@ Select exactly **3 symbols** ranked `#1`, `#2`, `#3`.
 
 ## Step 3: Deep Technical Analysis per Symbol
 
+**Rate-limit rule**: Call MCP serially, never in parallel (see `SKILL.md` invariant 7). On `rate_limited` / 429 the next action is `sleep(details.retryAfterMs + 1000)` (fallback `resetAt` − now, else 6000ms), then retry — max 3 attempts per call, then mark the metric `N/A（限流未取到）` and move on.
+
 Gather multi-timeframe data via `metric_get` and `points`:
 1. **Trend & EMA Stack** (`FIFTEEN_MINUTES`, `HOUR`, `FOUR_HOURS`): `ema` (21, 55, 100, 200), `rsi` (14), `macd` / `macd_histogram`, `stoch_k` / `stoch_d`, `atr` (14), `bb_upper` / `bb_lower` / `bb_width`.
 2. **Structure & Key Levels**:
@@ -66,3 +68,4 @@ Every symbol card must include:
 - **No FVG**: Never force FVG setups; treat EQH/EQL as confluence add-ons only.
 - **No fabricated levels**: Every number must come from OpenMarket tool outputs in this run.
 - **Verify R:R math**: Confirm `|Target - Entry| / |Entry - Stop|`, with `Stop < Entry < Target` (Long) or `Target < Entry < Stop` (Short).
+- **429 rate limits**: Follow invariant 7 in `SKILL.md`: serial calls, and on 429 sleep `retryAfterMs + 1000` before retrying (max 3 tries, then `N/A`).

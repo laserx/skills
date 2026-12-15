@@ -18,6 +18,13 @@ Manage OpenMarket session workflows across **Init → Overview → Edge** with d
 4. **Perp vs. Spot & Coin-Denominated OI**: Never abort on spot symbols lacking derivatives metrics (record `N/A` and continue). Always pass `quote: "COIN"` for `open_interest_delta_pct` so price moves do not distort contract positioning.
 5. **Methodology Constraints (Edge)**: Follow simplified SMC — use VAH/VAL/POC, swing ranges, OB, and EQH/EQL strictly as confluence add-ons; **never** base setups on FVG. Always verify R:R math (`Stop < Entry < Target` for Long; `Target < Entry < Stop` for Short).
 6. **Repo Anchoring & Git Sync**: Read `watchlist`, `reports_dir`, and `git_sync` from the repo's `AGENTS.md` (`<!-- om:start -->` block). If missing, run `references/init.md` or default to `Overview` / `reports/`. When `git_sync: true`, commit and push report changes after writing.
+7. **Rate-Limit Backoff (429) — hard gate**: OpenMarket MCP calls are weight-limited (e.g. 10 weight / 60s). A 429 is never retried blindly.
+   - **Serial, not parallel**: issue OpenMarket MCP calls one at a time. A parallel batch that trips the limit turns one 429 into N of them, and each already-queued call burns another attempt. Never `Promise.all` / parallel-fire MCP calls.
+   - **On any `rate_limited` / `statusCode: 429`, the very next action MUST be the wait — no other MCP call, no report writing, no re-issue of the batch.**
+   - **Wait duration**: `details.retryAfterMs` (fallback `details.resetAt` − now, else 6000). Add slack — the window boundary is inclusive, so sleeping exactly `retryAfterMs` lands back on a 429: wait `retryAfterMs + 1000`.
+     - Bash tool: `sleep <ceil(ms/1000)+1>` (e.g. `retryAfterMs: 6000` → `sleep 7`).
+     - codemode script: `await new Promise(r => setTimeout(r, ms))`.
+   - **Retry at most 3 times per call**, re-reading the fresh `retryAfterMs` each time. After 3 failures, stop: record the symbol/metric as `N/A（限流未取到）`, finish the report with available data, and tell the user which data points were rate-limited. Never spin.
 
 ## Routing Table
 

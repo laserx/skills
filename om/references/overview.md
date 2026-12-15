@@ -18,7 +18,7 @@ Check whether `<reports_dir>{date}-{session}-overview.md` already exists:
 
 ## Step 3: Pull Market Data & Indicators
 
-Batch queries by exchange to stay fast and within rate limits. Use `HOUR` (1H) as the primary intraday overview timeframe (and `FOUR_HOURS` when confirming higher-timeframe trend).
+Batch queries by exchange, but issue them **serially** (never in parallel) to stay within rate limits. Use `HOUR` (1H) as the primary intraday overview timeframe (and `FOUR_HOURS` when confirming higher-timeframe trend).
 
 1. **Snapshot & 24h context**: Call `market_screen` (or `markets`) on each exchange for `lastPrice`, `priceChange24h`, `volume24hUsd`, `volumeChange24h`, and `oiChange24h`.
 2. **Core indicator batch (`BINANCE_FUTURES`)**: Call `metric_screen` with `universe: {kind: "symbols", exchange: "BINANCE_FUTURES", symbols: [...]}` (omitting `filter`) on `HOUR`:
@@ -68,3 +68,4 @@ Classify the watchlist so `references/edge.md` can consume it directly:
 - **Perp vs. Spot**: Never abort if a spot symbol returns `null` or `metric_not_served` on OI/funding; record `N/A`.
 - **Coin OI Delta**: Always pass `quote: "COIN"` for `open_interest_delta_pct`.
 - **Series Rate Limits**: Keep `cvd` and `taker_buy_ratio` scoped to watchlist symbols rather than full-venue scans.
+- **429 rate limits**: Follow invariant 7 in `SKILL.md`: serial calls, and on 429 sleep `retryAfterMs + 1000` before retrying (max 3 tries, then `N/A`).
